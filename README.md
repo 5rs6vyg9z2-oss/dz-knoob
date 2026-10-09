@@ -1,0 +1,59 @@
+# DZ KnooB
+
+Controle de música e áudio por aplicativo no Windows, usando o knob do teclado ou botões configuráveis do teclado e do mouse.
+
+O projeto nasceu para controlar o Spotify sem alterar o volume geral do computador. Hoje também permite escolher players locais, ajustar o áudio de jogos e Discord, e alternar entre os perfis Música, Jogos e Trabalho.
+
+## O que funciona
+
+- Spotify Premium pela API oficial: volume, pausa, retomada, faixas e seleção de aparelho.
+- Controle local do áudio por aplicativo, inclusive sem internet. Os comandos de reprodução dependem do suporte do player aos controles de mídia do Windows.
+- Perfis de controles, biblioteca de playlists, player e volume na interface.
+- Personalização de cores, avatares e iluminação decorativa.
+- Execução na bandeja e sessão lembrada até sair da conta.
+
+## Compilar e executar
+
+É necessário Windows 10 ou 11, Java 17 ou superior e Maven.
+
+```powershell
+mvn -B -ntp "-Dmaven.repo.local=.m2" package
+java -jar "target/DZ KnooB.jar"
+```
+
+Também é possível executar `DZ KnooB.cmd` depois da compilação. Cada usuário configura sua própria autorização OAuth. O repositório não contém contas, tokens, sessões nem chaves de assinatura.
+
+A integração do Spotify depende das permissões concedidas ao aplicativo no Spotify Developer Dashboard. Ter Premium não elimina as restrições de acesso do próprio Spotify.
+
+## Organização
+
+`src/main/java/pessoal/spotify` contém a aplicação Swing, os controles nativos, integrações e verificações de segurança. `src/main/resources` contém ícones e avatares. `packaging` reúne scripts de distribuição e testes adicionais.
+
+Em desenvolvimento, as preferências ficam em `config` ao lado do projeto. Na instalação, ficam em `%LOCALAPPDATA%\DZ KnooB`. Dados sensíveis usam a proteção DPAPI do usuário Windows e permissões locais restritas.
+
+## Testes
+
+Execute os testes em uma pasta vazia para não misturar dados fictícios com sua configuração. Alguns testes exigem uma sessão interativa do Windows e não funcionam no Linux.
+
+```powershell
+java -jar "CAMINHO/target/DZ KnooB.jar" --security-test
+java -jar "CAMINHO/target/DZ KnooB.jar" --session-verify
+java -jar "CAMINHO/target/DZ KnooB.jar" --work-mode-test
+java -jar "CAMINHO/target/DZ KnooB.jar" --rate-limit-test
+```
+
+Os arquivos `Verify-*.java` em `packaging` verificam cenários específicos, como troca de aparelho, pop-up na bandeja e sincronização do volume.
+
+## Limitações conhecidas
+
+A mudança de aparelho é detectada por consultas à API do Spotify. O monitor reaproveita respostas recentes e tenta consultar aproximadamente uma vez por segundo. A resposta da rede e os limites do Spotify podem aumentar esse tempo; um erro 429 respeita o prazo informado pelo servidor.
+
+Janelas sempre no topo não se sobrepõem à tela segura de permissões do Windows. Players de navegador podem compartilhar a sessão de áudio entre abas. O efeito RGB é decorativo e não analisa a música.
+
+## Segurança e privacidade
+
+Não envie `config`, `logs`, `.env`, credenciais, chaves ou instaladores internos em commits ou issues. O `.gitignore` cobre esses arquivos; ele não remove informações de um histórico já publicado.
+
+Para relatar um problema de segurança, use o contato de suporte `dzd2711@outlook.com` sem publicar tokens, arquivos de sessão ou dados da conta.
+
+Este repositório contém o código da versão de desenvolvimento. A versão disponível na Microsoft Store pode ser diferente.

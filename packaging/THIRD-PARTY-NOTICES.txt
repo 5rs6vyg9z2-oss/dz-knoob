@@ -1,0 +1,12 @@
+DZ KnooB - componentes de terceiros
+
+Eclipse Temurin/OpenJDK 21: GPL versão 2 com Classpath Exception. Licenças e avisos completos ficam na pasta runtime/legal do aplicativo e no arquivo legal/java.base/LICENSE. A versão redistribuída vem do Eclipse Adoptium, não do Java Oracle instalado no computador de desenvolvimento.
+https://adoptium.net/temurin/
+
+Gson 2.13.2: Apache License 2.0.
+https://github.com/google/gson/blob/main/LICENSE
+
+JNA/JNA Platform 5.18.1: licença dupla Apache License 2.0 / GNU LGPL 2.1 ou posterior, conforme os arquivos dos componentes. Escolha Apache 2.0 para esta distribuição. Avisos no META-INF dos JARs e em THIRD-PARTY-LICENSES.txt.
+https://github.com/java-native-access/jna/blob/master/LICENSE
+
+Spotify/Google são marcas de seus respectivos proprietários. Não há endosso ao aplicativo. Metadados e capas continuam pertencendo aos respectivos titulares.
