@@ -1,28 +1,84 @@
 package pessoal.spotify;
 
-import java.awt.*;
-import java.nio.file.Path;
-import javax.swing.*;
-import javax.swing.border.EmptyBorder;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
 
-/** Download em segundo plano; a instalação só começa após confirmação. */
-final class UpdatePanel extends JDialog {
-    private final JLabel status=UiKit.label("Consultando a versão disponível…",15,UiKit.WHITE);
-    private final JProgressBar progress=new JProgressBar(0,100);
-    private final JButton action=UiKit.button("Verificar novamente",true,this::act);
-    private AppUpdater.Release release;private Path installer;private SwingWorker<?,?> work;private boolean busy;
-    private UpdatePanel(JFrame owner){
-        super(owner,"Atualizações",false);setDefaultCloseOperation(DISPOSE_ON_CLOSE);
-        JPanel body=new JPanel(new BorderLayout(0,20));body.setBackground(UiKit.bg());body.setBorder(new EmptyBorder(24,28,24,28));
-        JPanel copy=UiKit.clear();copy.setLayout(new BoxLayout(copy,BoxLayout.Y_AXIS));copy.add(UiKit.label("DZ KnooB • versão "+AppUpdater.current(),22,UiKit.WHITE));copy.add(Box.createVerticalStrut(16));copy.add(status);copy.add(Box.createVerticalStrut(14));WrappingLabel help=new WrappingLabel("As atualizações preservam sua conta, perfil e configurações. O arquivo é autenticado antes de instalar. Você escolhe quando atualizar; não precisa desinstalar o programa.",14,UiKit.MUTED);help.wrapWidth(530);copy.add(help);body.add(copy,BorderLayout.CENTER);
-        JPanel bottom=UiKit.clear();bottom.setLayout(new BorderLayout(0,14));progress.setForeground(UiKit.accent());progress.setStringPainted(true);progress.setVisible(false);bottom.add(progress,BorderLayout.NORTH);JPanel buttons=UiKit.clear();buttons.setLayout(new GridLayout(1,3,12,0));buttons.add(UiKit.button("Fechar",false,this::dispose));buttons.add(UiKit.button("Abrir site",false,()->{try{Desktop.getDesktop().browse(java.net.URI.create("https://dz-knoob.dxgtzbppmn.chatgpt.site/"));}catch(Exception ex){error(ex);}}));buttons.add(action);bottom.add(buttons,BorderLayout.SOUTH);body.add(bottom,BorderLayout.SOUTH);setContentPane(body);setSize(680,370);DialogStyle.install(this,"Atualizações",true);setLocationRelativeTo(owner);
+import javax.swing.*;
+
+/** Informações de atualização; a instalação fica sob responsabilidade da Store. */
+final class UpdatePanel {
+    private UpdatePanel() {}
+
+    static void open(JFrame owner) {
+        JDialog dialog = new JDialog(owner, "Atualizações", false);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        JPanel body = UiKit.card();
+        body.setLayout(new BorderLayout(0, 20));
+        body.add(
+                UiKit.label("DZ KnooB • versão " + AppUpdater.current(), 23, UiKit.WHITE),
+                BorderLayout.NORTH);
+        WrappingLabel explanation =
+                new WrappingLabel(
+                        "Instale e atualize o DZ KnooB pela Microsoft Store. Na Biblioteca da Store, procure atualizações. Suas configurações continuam neste computador. Se esta cópia foi instalada por um instalador antigo, abra a página do produto e instale a edição da Store.",
+                        14,
+                        UiKit.MUTED);
+        explanation.wrapWidth(530);
+        body.add(explanation, BorderLayout.CENTER);
+        JPanel actions = UiKit.clear();
+        actions.setLayout(new FlowLayout(FlowLayout.RIGHT, 10, 0));
+        actions.add(UiKit.button("Privacidade", false, () -> openPrivacy(dialog)));
+        actions.add(UiKit.button("Fechar", false, dialog::dispose));
+        actions.add(
+                UiKit.button(
+                        "Abrir Microsoft Store",
+                        true,
+                        () -> {
+                            try {
+                                AppUpdater.openStore();
+                            } catch (Exception failure) {
+                                explanation.setText(failure.getMessage());
+                            }
+                        }));
+        body.add(actions, BorderLayout.SOUTH);
+        dialog.setContentPane(body);
+        dialog.setSize(650, 330);
+        dialog.setMinimumSize(new Dimension(520, 300));
+        DialogStyle.install(dialog, "Atualizações pela Microsoft Store", true);
+        dialog.setLocationRelativeTo(owner);
+        dialog.setVisible(true);
     }
-    static void open(JFrame owner){if(AppUpdater.store()){JOptionPane.showMessageDialog(owner,"Esta edição recebe atualizações pela Microsoft Store.\nAbra a Store e procure atualizações na Biblioteca.","Atualizações",JOptionPane.INFORMATION_MESSAGE);return;}UpdatePanel panel=new UpdatePanel(owner);panel.setVisible(true);panel.check();}
-    private void act(){if(busy)return;if(installer!=null){if(JOptionPane.showConfirmDialog(this,"O DZ KnooB vai fechar para atualizar.\nConclua a instalação e abra o programa pelo atalho.\nSeu login e configurações serão preservados.","Atualizar agora",JOptionPane.OK_CANCEL_OPTION)==JOptionPane.OK_OPTION){try{AppUpdater.install(release,installer);}catch(Exception ex){error(ex);}}}else if(release!=null&&AppUpdater.newer(release.version(),AppUpdater.current()))download();else check();}
-    private void state(boolean value){busy=value;action.setEnabled(!value);}
-    private void check(){state(true);release=null;installer=null;status.setForeground(UiKit.WHITE);status.setText("Consultando a versão disponível…");work=new SwingWorker<AppUpdater.Release,Void>(){protected AppUpdater.Release doInBackground()throws Exception{return AppUpdater.check();}protected void done(){if(!isDisplayable())return;state(false);try{release=get();boolean newer=AppUpdater.newer(release.version(),AppUpdater.current());status.setText(newer?"Nova versão disponível: "+release.version():"Você já está na versão mais recente.");action.setText(newer?"Baixar atualização":"Verificar novamente");}catch(Exception ex){error(ex);}}};work.execute();}
-    private void download(){state(true);progress.setVisible(true);progress.setValue(0);status.setText("Baixando e verificando a atualização…");work=new SwingWorker<Path,Integer>(){protected Path doInBackground()throws Exception{return AppUpdater.download(release,this::publish);}protected void process(java.util.List<Integer> values){if(isDisplayable()&&!values.isEmpty())progress.setValue(values.get(values.size()-1));}protected void done(){if(!isDisplayable())return;state(false);try{installer=get();status.setText("Arquivo verificado. Pronto para atualizar.");action.setText("Atualizar agora");}catch(Exception ex){error(ex);}}};work.execute();}
-    private void error(Exception ex){state(false);Throwable cause=ex;while(cause.getCause()!=null)cause=cause.getCause();String text=cause.getMessage();if(cause instanceof java.nio.file.AccessDeniedException)text="Windows negou a gravação na pasta de dados deste usuário. Verifique a proteção do Windows ou peça ao administrador do computador para liberar o DZ KnooB.";System.err.println("Atualização "+AppUpdater.current()+": "+cause.getClass().getSimpleName()+": "+(text==null?"falha sem detalhe":text));status.setText("<html><body style='width:420px'>"+UiKit.escape(text==null?"Não foi possível atualizar. Tente novamente.":text)+"</body></html>");status.setForeground(new Color(230,155,140));action.setText(installer==null?"Tentar novamente":"Atualizar agora");}
-    @Override public void dispose(){if(work!=null)work.cancel(true);super.dispose();}
-    static void notifyIfAvailable(JFrame owner){if(AppUpdater.store())return;new SwingWorker<AppUpdater.Release,Void>(){protected AppUpdater.Release doInBackground()throws Exception{return AppUpdater.check();}protected void done(){try{var release=get();if(owner.isDisplayable()&&AppUpdater.newer(release.version(),AppUpdater.current())&&JOptionPane.showConfirmDialog(owner,"DZ KnooB "+release.version()+" disponível.\nDeseja ver a atualização?","Nova atualização",JOptionPane.YES_NO_OPTION)==JOptionPane.YES_OPTION)open(owner);}catch(Exception ignored){/* Offline não interrompe o controle da música. */}}}.execute();}
+
+    static void openPrivacy(java.awt.Window owner) {
+        String policy;
+        try (var input = UpdatePanel.class.getResourceAsStream("/privacy-policy.txt")) {
+            if (input == null) {
+                throw new java.io.IOException("Política indisponível.");
+            }
+            policy = new String(input.readNBytes(16384), java.nio.charset.StandardCharsets.UTF_8);
+        } catch (java.io.IOException failure) {
+            policy =
+                    "Entre em contato com dzd2711@outlook.com para consultar a política de privacidade.";
+        }
+        JDialog dialog = new JDialog(owner, "Privacidade", java.awt.Dialog.ModalityType.MODELESS);
+        JTextArea text = new JTextArea(policy);
+        text.setEditable(false);
+        text.setLineWrap(true);
+        text.setWrapStyleWord(true);
+        text.setBackground(UiKit.bg());
+        text.setForeground(UiKit.WHITE);
+        text.setFont(new java.awt.Font("Segoe UI", java.awt.Font.PLAIN, 14));
+        text.setBorder(javax.swing.BorderFactory.createEmptyBorder(20, 24, 20, 24));
+        text.setCaretPosition(0);
+        dialog.setContentPane(new JScrollPane(text));
+        dialog.setSize(720, 560);
+        dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
+        DialogStyle.install(dialog, "Política de privacidade", true);
+        dialog.setLocationRelativeTo(owner);
+        dialog.setVisible(true);
+    }
+
+    static void notifyIfAvailable(JFrame owner) {
+        // A Store verifica atualizações sem consultas externas do aplicativo.
+    }
 }

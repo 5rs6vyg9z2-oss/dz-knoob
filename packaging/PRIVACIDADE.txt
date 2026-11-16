@@ -1,26 +1,17 @@
-PRIVACIDADE - DZ KnooB, beta privada
-Atualizada em 1 de outubro de 2026.
+PRIVACIDADE — DZ KnooB
 
-FINALIDADE E RESPONSÁVEL
-Projeto pessoal de DZ para controle de música. O canal de contato desta beta é o mesmo pelo qual o proprietário convidou você para o teste. Antes de distribuição pública, serão publicados a identificação e o contato do responsável.
+Responsável e suporte: dzd2711@outlook.com
 
-APLICATIVO
-Após sua autorização, acessa nome, foto e plano Spotify; aparelho, faixa, artista, capa, posição e estado da reprodução; e reprodução recente quando necessário para recuperar uma sessão. Envia comandos de volume e reprodução aos serviços oficiais Spotify. A foto e a capa são obtidas nos domínios oficiais permitidos do Spotify.
-Armazena preferências, destino de reprodução, última faixa/posição necessária à recuperação, sessão e token de renovação no seu computador. Credenciais e sessão são criptografadas com DPAPI do usuário Windows; configurações usam permissões privadas. A mesma conta Windows ou um administrador podem acessar o processo e alterar arquivos: a proteção não cobre um computador já comprometido.
-Se configurado, o Google fornece identificador e e-mail verificado para login local. O aplicativo não solicita, armazena nem recebe sua senha Spotify ou Google. Não mantém servidor próprio de contas.
-O controle de teclas reconhece as teclas configuradas para volume/reprodução. Não grava texto digitado nem envia teclas para um servidor. A captura de uma tecla acontece somente ao configurar os controles.
-O RGB é decorativo: não captura microfone, saída de áudio, graves ou agudos. Não há anúncios, rastreamento ou telemetria própria. Logs locais registram estados e erros técnicos; não devem ser compartilhados sem revisão.
+O DZ KnooB é distribuído e atualizado pela Microsoft Store. Não possui servidor próprio de contas, telemetria ou instalação.
 
-SITE
-O site é uma apresentação e entrega da beta, sem formulário, conta própria ou conexão à conta Spotify. Não usamos analytics, cookies de publicidade ou armazenamento de dados de visitantes pelo nosso código. O provedor de hospedagem e o controle de acesso privado podem processar IP, informações de requisição e cookies de autenticação conforme suas próprias políticas. O download não exige sua senha Spotify.
+Os controles locais enumeram sessões de áudio e mídia e nomes dos aplicativos neste computador. Preferências, perfil escolhido, fotos, sessão e memória de reprodução ficam armazenados nos dados locais do usuário. O histórico de requisições é mantido por até 30 dias e não inclui tokens, nomes de músicas, URLs de pedidos ou dados da conta.
 
-RETENÇÃO E CONTROLE
-Os dados locais permanecem enquanto necessários para suas preferências e conexão. Sair da conta apaga sessão, token local e memória de reprodução, e interrompe solicitações autenticadas. As preferências visuais podem permanecer. Para remover todos os dados, encerre o programa e apague %LOCALAPPDATA%\DZ KnooB. Você pode revogar o acesso no próprio provedor. Backups anteriores do Windows/OneDrive não são apagados pelo aplicativo.
+As credenciais OAuth e a sessão são protegidas pela DPAPI do Windows e permissões privadas. O controle não cobre um computador já comprometido nem o acesso da própria conta Windows ou de um administrador.
 
-TERCEIROS E TRANSFERÊNCIAS
-O programa comunica-se com Spotify e, se você configurar essa opção, Google. Esses serviços e a hospedagem possuem termos próprios e podem processar dados fora do Brasil. As credenciais locais não são enviadas ao site do DZ KnooB.
+Ao vincular Spotify ou Google, o programa abre a autorização no próprio provedor. As senhas não passam pelo DZ KnooB. Os dados necessários de perfil e reprodução são consultados diretamente aos serviços, sujeitos aos seus termos e processamento internacional.
 
-MODO GRATUITO LOCAL
-Enumera sessões de áudio, nomes de processos e sessões de mídia com faixa/artista somente neste computador. A seleção fica na memória. Ajusta apenas o ganho da sessão de áudio selecionada; não grava áudio nem altera o volume geral. Um auxiliar interno fixo do Windows PowerShell acessa a API de mídia Windows por mensagens JSON limitadas. Não aceita scripts, executáveis ou comandos de shell fornecidos pelo usuário. Cada comando aponta para uma sessão específica e é invalidado ao sair da conta. O catálogo abre endereços oficiais fixos: login e plano são do serviço, e suas senhas não passam pelo DZ KnooB. Navegadores podem agrupar o áudio de várias abas. O perfil Spotify opcional continua autorizado por OAuth; sem vínculo usamos avatar padrão.
+As fotos escolhidas e os ícones de perfil são usados localmente. O programa não oferece geração de imagens nem envia essas fotos para serviço externo.
 
-Perfis manuais de players: o nome, serviço e a foto escolhida ficam salvos somente no computador, com permissões privadas. Não são logins verificados e não recebem senhas. Para removê-los, encerre o programa e apague os arquivos player-profile-* da pasta config nos dados locais do DZ KnooB. A foto vinculada do Spotify continua vindo da autorização oficial.
+Sair da conta apaga a sessão local e a autorização armazenada e interrompe comandos pendentes. É possível revogar o acesso também na conta do provedor. Preferências visuais podem permanecer. Para remover os dados da edição instalada, encerre o app e remova a pasta DZ KnooB em LOCALAPPDATA. Cópias do Windows ou de serviços de sincronização não são apagadas pelo aplicativo.
+
+A Microsoft Store processa dados de instalação e atualização segundo a política da Microsoft. O programa não baixa nem executa instaladores de um site próprio.

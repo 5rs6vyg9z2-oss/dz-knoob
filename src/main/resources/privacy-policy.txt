@@ -1,0 +1,17 @@
+PRIVACIDADE — DZ KnooB
+
+Responsável e suporte: dzd2711@outlook.com
+
+O DZ KnooB é distribuído e atualizado pela Microsoft Store. Não possui servidor próprio de contas, telemetria ou instalação.
+
+Os controles locais enumeram sessões de áudio e mídia e nomes dos aplicativos neste computador. Preferências, perfil escolhido, fotos, sessão e memória de reprodução ficam armazenados nos dados locais do usuário. O histórico de requisições é mantido por até 30 dias e não inclui tokens, nomes de músicas, URLs de pedidos ou dados da conta.
+
+As credenciais OAuth e a sessão são protegidas pela DPAPI do Windows e permissões privadas. O controle não cobre um computador já comprometido nem o acesso da própria conta Windows ou de um administrador.
+
+Ao vincular Spotify ou Google, o programa abre a autorização no próprio provedor. As senhas não passam pelo DZ KnooB. Os dados necessários de perfil e reprodução são consultados diretamente aos serviços, sujeitos aos seus termos e processamento internacional.
+
+As fotos escolhidas e os ícones de perfil são usados localmente. O programa não oferece geração de imagens nem envia essas fotos para serviço externo.
+
+Sair da conta apaga a sessão local e a autorização armazenada e interrompe comandos pendentes. É possível revogar o acesso também na conta do provedor. Preferências visuais podem permanecer. Para remover os dados da edição instalada, encerre o app e remova a pasta DZ KnooB em LOCALAPPDATA. Cópias do Windows ou de serviços de sincronização não são apagadas pelo aplicativo.
+
+A Microsoft Store processa dados de instalação e atualização segundo a política da Microsoft. O programa não baixa nem executa instaladores de um site próprio.

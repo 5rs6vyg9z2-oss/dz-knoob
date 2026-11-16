@@ -6,11 +6,16 @@ O projeto nasceu para controlar o Spotify sem alterar o volume geral do computad
 
 ## O que funciona
 
+- Assistente na primeira abertura do painel para reconhecer os sinais do knob ou escolher três teclas. Pode ser reaberto em **Seus ajustes → Configurar knob ou atalhos**.
 - Spotify Premium pela API oficial: volume, pausa, retomada, faixas e seleção de aparelho.
 - Controle local do áudio por aplicativo, inclusive sem internet. Os comandos de reprodução dependem do suporte do player aos controles de mídia do Windows.
 - Perfis de controles, biblioteca de playlists, player e volume na interface.
 - Personalização de cores, avatares e iluminação decorativa.
 - Execução na bandeja e sessão lembrada até sair da conta.
+
+## Instalar
+
+Instalação e atualizações: [Microsoft Store](https://apps.microsoft.com/detail/9N7CR2Q2DSRK). O canal anterior de download foi desativado.
 
 ## Compilar e executar
 
@@ -46,7 +51,7 @@ Os arquivos `Verify-*.java` em `packaging` verificam cenários específicos, com
 
 ## Limitações conhecidas
 
-A mudança de aparelho é detectada por consultas à API do Spotify. O monitor reaproveita respostas recentes e tenta consultar aproximadamente uma vez por segundo. A resposta da rede e os limites do Spotify podem aumentar esse tempo; um erro 429 respeita o prazo informado pelo servidor.
+A mudança de aparelho é detectada por consultas à API do Spotify. O monitor compartilha respostas entre os widgets e consulta a cada 5 segundos com o painel aberto, 10 segundos na bandeja e 30 segundos com reprodução pausada ou inativa. A resposta da rede e os limites do Spotify podem aumentar esse tempo; um erro 429 respeita o prazo informado pelo servidor.
 
 Janelas sempre no topo não se sobrepõem à tela segura de permissões do Windows. Players de navegador podem compartilhar a sessão de áudio entre abas. O efeito RGB é decorativo e não analisa a música.
 
@@ -57,3 +62,6 @@ Não envie `config`, `logs`, `.env`, credenciais, chaves ou instaladores interno
 Para relatar um problema de segurança, use o contato de suporte `dzd2711@outlook.com` sem publicar tokens, arquivos de sessão ou dados da conta.
 
 Este repositório contém o código da versão de desenvolvimento. A versão disponível na Microsoft Store pode ser diferente.
+## Manutenção
+
+Veja [ARQUITETURA.md](ARQUITETURA.md) para localizar cada responsabilidade. Use `packaging/Format-Code.ps1` para padronizar os fontes e `packaging/Test-Code.ps1` para compilar e executar os testes em ambiente isolado.
