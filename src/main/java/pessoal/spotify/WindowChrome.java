@@ -9,7 +9,7 @@ import javax.swing.border.EmptyBorder;
 final class WindowChrome {
     private static final int EDGE=7;
     static void install(JFrame frame){
-        Container body=frame.getContentPane();JMenuBar menu=frame.getJMenuBar();frame.setJMenuBar(null);
+        Container body=frame.getContentPane();
         JPanel shell=new JPanel(new BorderLayout()){
             protected void paintComponent(Graphics graphics){super.paintComponent(graphics);Graphics2D g=(Graphics2D)graphics.create();g.setRenderingHint(RenderingHints.KEY_ANTIALIASING,RenderingHints.VALUE_ANTIALIAS_ON);g.setColor(UiKit.bg());g.fillRect(0,0,getWidth(),getHeight());g.setColor(Appearance.mix(UiKit.text(),UiKit.bg(),frame.isActive()?.20:.1));g.drawRoundRect(0,0,getWidth()-1,getHeight()-1,16,16);g.dispose();}
         };
@@ -17,7 +17,7 @@ final class WindowChrome {
         JPanel titlebar=new JPanel(new BorderLayout(12,0)){protected void paintComponent(Graphics g){super.paintComponent(g);g.setColor(Appearance.mix(UiKit.text(),UiKit.bg(),.09));g.drawLine(0,getHeight()-1,getWidth(),getHeight()-1);}};
         titlebar.setOpaque(false);titlebar.setBorder(new EmptyBorder(0,12,1,0));
         JLabel title=UiKit.label("DZ KnooB",12,UiKit.WHITE);title.setBorder(new EmptyBorder(0,4,0,0));
-        JPanel left=UiKit.clear();left.setLayout(new FlowLayout(FlowLayout.LEFT,8,0));left.add(title);if(menu!=null)left.add(menu);titlebar.add(left,BorderLayout.WEST);
+        JPanel left=UiKit.clear();left.setLayout(new FlowLayout(FlowLayout.LEFT,8,0));left.add(title);titlebar.add(left,BorderLayout.WEST);
         JPanel controls=UiKit.clear();controls.setLayout(new GridLayout(1,3,0,0));
         controls.add(control("Minimizar",0,()->frame.setExtendedState(frame.getExtendedState()|Frame.ICONIFIED)));
         controls.add(control("Maximizar / restaurar",1,()->maximize(frame)));

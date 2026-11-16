@@ -152,15 +152,29 @@ final class ControlPanel extends JFrame {
         sidebarAvatar.setAlignmentX(Component.LEFT_ALIGNMENT);sidebar.add(sidebarAvatar);sidebar.add(Box.createVerticalStrut(12));sidebar.add(sidebarIdentity);sidebar.add(Box.createVerticalStrut(5));sidebar.add(sidebarService);sidebar.add(Box.createVerticalStrut(38));sidebar.add(label("NAVEGAÇÃO",10,MUTED));sidebar.add(Box.createVerticalStrut(14));
         sidebar.add(navButton("Painel",true,()->jumpTo(root,surface,scroll)));sidebar.add(Box.createVerticalStrut(10));
         sidebar.add(navButton("Seus ajustes",false,()->showSection(settingsDialog)));sidebar.add(Box.createVerticalStrut(10));
-        sidebar.add(navButton("Sua conta",false,()->{showSection(accountDialog);profilePanel.load();}));sidebar.add(Box.createVerticalStrut(10));
+        sidebar.add(navButton("Sua conta",false,this::openAccount));sidebar.add(Box.createVerticalStrut(10));
         JButton devicesNav=navButton("Players e aparelhos",false,this::openDevices);sidebar.add(devicesNav);sidebar.add(Box.createVerticalGlue());
         JButton testConnection=navButton("Testar conexão",false,this::refreshStatus);sidebar.add(testConnection);sidebar.add(Box.createVerticalStrut(18));sidebar.add(signatureFooter);
         shell.add(sidebar,BorderLayout.WEST);shell.add(scroll,BorderLayout.CENTER);
-        shell.addComponentListener(new java.awt.event.ComponentAdapter(){public void componentResized(java.awt.event.ComponentEvent e){boolean show=shell.getWidth()>=1030;if(sidebar.isVisible()!=show){sidebar.setVisible(show);shell.revalidate();}}});
+        JPanel compactNavigation = transparent();
+        compactNavigation.setLayout(new FlowLayout(FlowLayout.CENTER, 8, 6));
+        compactNavigation.add(button("Seus ajustes", () -> showSection(settingsDialog), false));
+        compactNavigation.add(button("Sua conta", this::openAccount, false));
+        compactNavigation.add(button("Players e aparelhos", this::openDevices, false));
+        compactNavigation.add(button("Testar conexão", this::refreshStatus, false));
+        compactNavigation.setVisible(false);
+        shell.add(compactNavigation, BorderLayout.SOUTH);
+        shell.addComponentListener(new java.awt.event.ComponentAdapter() {
+            public void componentResized(java.awt.event.ComponentEvent e) {
+                boolean show = shell.getWidth() >= 1030;
+                if (sidebar.isVisible() != show) {
+                    sidebar.setVisible(show);
+                    compactNavigation.setVisible(!show);
+                    shell.revalidate();
+                }
+            }
+        });
         setContentPane(shell);
-        JMenuBar sections = new JMenuBar(); sections.setOpaque(true);sections.setBackground(BG);sections.setBorder(new EmptyBorder(4,12,4,12)); JMenu menu = new JMenu("Menu");menu.setFont(new Font("Segoe UI",Font.PLAIN,12));menu.setForeground(TEXT);
-        JMenuItem settingsItem = new JMenuItem("Seus ajustes"); settingsItem.addActionListener(e->showSection(settingsDialog));menu.add(settingsItem);
-        JMenuItem accountItem = new JMenuItem("Sua conta"); accountItem.addActionListener(e->{showSection(accountDialog);profilePanel.load();});menu.add(accountItem);JMenuItem devicesItem=new JMenuItem("Players e aparelhos");devicesItem.addActionListener(e->openDevices());menu.add(devicesItem);JMenuItem logoutItem=new JMenuItem("Sair da conta");logoutItem.addActionListener(e->signOut());menu.addSeparator();menu.add(logoutItem);JMenuItem updateItem=new JMenuItem("Verificar atualizações");updateItem.addActionListener(e->UpdatePanel.open(this));menu.add(updateItem);sections.add(menu);setJMenuBar(sections);
         WindowChrome.install(this);
         Rectangle usableScreen = GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
         setSize(Math.min(1120, usableScreen.width - 24), Math.min(850, usableScreen.height - 24));
@@ -169,6 +183,11 @@ final class ControlPanel extends JFrame {
         syncControls(); status.setText(ControlMode.local()?"Escolha o player em Players e aparelhos. Giro: áudio só do aplicativo.":api.connected() ? "Autorização salva neste computador." : "Conecte uma conta Spotify Premium para começar.");
         applyAppearance();
     }
+    private void openAccount() {
+        showSection(accountDialog);
+        profilePanel.load();
+    }
+
     private void refreshIdentity(){
         LocalPlayers.Player player=PlayerProfile.displayed();if(player==null)player=LocalPlayers.chosen();if(player==null&&api.connected())player=PlayerProfile.spotifyPlayer();
         boolean spotify=player==null||player.audio()!=null&&player.audio().executable().equalsIgnoreCase("spotify.exe")||player.media()!=null&&player.media().app().toLowerCase(java.util.Locale.ROOT).contains("spotify");
