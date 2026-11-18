@@ -433,7 +433,7 @@ final class ControlPanel extends JFrame {
                     }
                 });
         musicTabs.addTab("Players neste computador", new JScrollPane(playersPanel));
-        musicTabs.addTab("Spotify Connect • Premium", new JScrollPane(devicesPanel));
+        musicTabs.addTab("Onde tocar no Spotify • Premium", new JScrollPane(devicesPanel));
         localDialog = new JDialog(this, "Players e aparelhos", false);
         localDialog.setDefaultCloseOperation(JDialog.HIDE_ON_CLOSE);
         JPanel musicRoot = new JPanel(new BorderLayout());
@@ -444,6 +444,12 @@ final class ControlPanel extends JFrame {
         localDialog.setMinimumSize(new Dimension(740, 480));
         DialogStyle.install(localDialog, "Players e aparelhos", false);
         devicesDialog = localDialog;
+        musicTabs.addChangeListener(e -> {
+            if (devicesDialog.isShowing() && musicTabs.getSelectedIndex() == 1
+                    && !ControlMode.local()) {
+                devicesPanel.load();
+            }
+        });
         JPanel quick = transparent();
         quick.setLayout(new FlowLayout(FlowLayout.LEFT));
         ProfilePicker profiles =

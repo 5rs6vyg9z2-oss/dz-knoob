@@ -11,6 +11,7 @@ final class DevicesPanel extends JPanel implements Scrollable {
     private final SpotifyApi api;
     private final Runnable changed;
     private final JLabel selected = UiKit.label("", 16, UiKit.GREEN);
+    private final JLabel playback = UiKit.label("Aparelho ativo: aguardando consulta", 14, UiKit.WHITE);
     private final JLabel notice =
             UiKit.label("Abra esta seção para procurar seus aparelhos.", 13, UiKit.MUTED);
     private final JPanel list = UiKit.clear();
@@ -32,8 +33,10 @@ final class DevicesPanel extends JPanel implements Scrollable {
         setBorder(new EmptyBorder(24, 24, 24, 24));
         add(UiKit.label("SPOTIFY CONNECT", 12, UiKit.GREEN));
         add(Box.createVerticalStrut(10));
-        add(UiKit.label("Sua música em qualquer lugar.", 28, UiKit.WHITE));
+        add(UiKit.label("Onde o Spotify deve tocar?", 28, UiKit.WHITE));
         add(Box.createVerticalStrut(10));
+        add(playback);
+        add(Box.createVerticalStrut(5));
         add(selected);
         add(Box.createVerticalStrut(18));
         JPanel actions = UiKit.clear();
@@ -45,7 +48,8 @@ final class DevicesPanel extends JPanel implements Scrollable {
                 UiKit.button(
                         "Controlar este computador",
                         false,
-                        () -> action("Selecionando este computador…", api::useComputer)));
+                        () -> action("Selecionando este computador…",
+                                "KnooB configurado para controlar este computador.", api::useComputer)));
         add(actions);
         add(Box.createVerticalStrut(18));
         notice.setAlignmentX(LEFT_ALIGNMENT);
@@ -57,7 +61,9 @@ final class DevicesPanel extends JPanel implements Scrollable {
         add(Box.createVerticalStrut(16));
         JLabel hint =
                 UiKit.label(
-                        "<html>Abra o Spotify no celular com a mesma conta para ele aparecer aqui.<br>Controlar escolhe o destino dos botões; Tocar aqui transfere a reprodução.<br>O ajuste de volume depende do suporte de cada aparelho.</html>",
+                        "<html>Abra o Spotify no aparelho desejado com a mesma conta e clique em Atualizar dispositivos.<br>"
+                                + "Transferir reprodução muda onde a música toca e direciona o KnooB para lá.<br>"
+                                + "Só controlar muda o destino dos botões sem transferir a música.</html>",
                         12,
                         UiKit.MUTED);
         add(hint);
@@ -65,13 +71,17 @@ final class DevicesPanel extends JPanel implements Scrollable {
     }
 
     void load() {
+        load(null);
+    }
+
+    private void load(String confirmed) {
         if (loading || !AppAccess.active()) {
             return;
         }
         loading = true;
         long ticket = AppAccess.ticket();
         int version = ++generation;
-        notice.setText("Procurando dispositivos na sua conta…");
+        showNotice(confirmed == null ? "Procurando dispositivos na sua conta…" : confirmed);
         worker.submit(
                 () -> {
                     try {
@@ -84,10 +94,11 @@ final class DevicesPanel extends JPanel implements Scrollable {
                                     }
                                     loading = false;
                                     showDevices(devices);
-                                    notice.setText(
-                                            devices.isEmpty()
+                                    showNotice(confirmed != null
+                                            ? confirmed
+                                            : devices.isEmpty()
                                                     ? "Nenhum aparelho disponível. Abra o Spotify em um aparelho e atualize."
-                                                    : "Escolha qual aparelho receberá os comandos.");
+                                                    : "Escolha um aparelho para transferir a reprodução ou só controlar.");
                                 });
                     } catch (Exception ex) {
                         SwingUtilities.invokeLater(
@@ -96,8 +107,8 @@ final class DevicesPanel extends JPanel implements Scrollable {
                                         return;
                                     }
                                     loading = false;
-                                    notice.setText(
-                                            "<html>" + UiKit.escape(ex.getMessage()) + "</html>");
+                                    showNotice(confirmed == null ? ex.getMessage()
+                                            : confirmed + " Não foi possível atualizar a lista.");
                                 });
                     }
                 });
@@ -105,6 +116,9 @@ final class DevicesPanel extends JPanel implements Scrollable {
 
     void showDevices(List<SpotifyApi.Device> devices) {
         selected.setText("Seu controle: " + api.targetName());
+        String activeDevice = devices.stream().filter(SpotifyApi.Device::active)
+                .map(SpotifyApi.Device::name).findFirst().orElse("nenhum informado pelo Spotify");
+        playback.setText("<html>Aparelho ativo: " + UiKit.escape(activeDevice) + "</html>");
         list.removeAll();
         for (SpotifyApi.Device device : devices) {
             JPanel row = UiKit.card();
@@ -130,7 +144,7 @@ final class DevicesPanel extends JPanel implements Scrollable {
                     UiKit.label(
                             type
                                     + "  •  "
-                                    + (device.active() ? "Tocando neste aparelho" : "Disponível"),
+                                    + (device.active() ? "Aparelho ativo" : "Disponível"),
                             12,
                             UiKit.MUTED));
             info.add(Box.createVerticalStrut(6));
@@ -148,24 +162,26 @@ final class DevicesPanel extends JPanel implements Scrollable {
             buttons.setLayout(new GridLayout(2, 1, 0, 8));
             JButton control =
                     UiKit.button(
-                            "Controlar",
+                            "Só controlar",
                             false,
                             () ->
                                     action(
                                             "Selecionando " + device.name() + "…",
+                                            "KnooB agora controla " + device.name() + ".",
                                             () -> api.selectDevice(device)));
             JButton transfer =
                     UiKit.button(
-                            "Tocar aqui",
+                            "Transferir reprodução",
                             true,
                             () ->
                                     action(
                                             "Transferindo para " + device.name() + "…",
+                                            "O Spotify aceitou a transferência para " + device.name() + ".",
                                             () -> api.transfer(device)));
             control.setEnabled(!device.restricted());
             transfer.setEnabled(!device.restricted());
-            buttons.add(control);
             buttons.add(transfer);
+            buttons.add(control);
             row.add(buttons, BorderLayout.EAST);
             list.add(row);
             list.add(Box.createVerticalStrut(12));
@@ -178,14 +194,18 @@ final class DevicesPanel extends JPanel implements Scrollable {
         return version == generation && AppAccess.active() && ticket == AppAccess.generation();
     }
 
-    private void action(String pending, Main.Action task) {
+    private void showNotice(String text) {
+        notice.setText("<html>" + UiKit.escape(text == null ? "Operação indisponível." : text) + "</html>");
+    }
+
+    private void action(String pending, String confirmed, Main.Action task) {
         if (loading || !AppAccess.active()) {
             return;
         }
         loading = true;
         long ticket = AppAccess.ticket();
         int version = ++generation;
-        notice.setText("<html>" + UiKit.escape(pending) + "</html>");
+        showNotice(pending);
         worker.submit(
                 () -> {
                     try {
@@ -200,7 +220,7 @@ final class DevicesPanel extends JPanel implements Scrollable {
                                     loading = false;
                                     selected.setText("Seu controle: " + api.targetName());
                                     changed.run();
-                                    load();
+                                    load(confirmed);
                                 });
                     } catch (Exception ex) {
                         SwingUtilities.invokeLater(
@@ -209,8 +229,7 @@ final class DevicesPanel extends JPanel implements Scrollable {
                                         return;
                                     }
                                     loading = false;
-                                    notice.setText(
-                                            "<html>" + UiKit.escape(ex.getMessage()) + "</html>");
+                                    showNotice(ex.getMessage());
                                 });
                     }
                 });
@@ -221,6 +240,7 @@ final class DevicesPanel extends JPanel implements Scrollable {
         loading = false;
         list.removeAll();
         selected.setText("Seu controle");
+        playback.setText("Aparelho ativo: aguardando consulta");
         notice.setText("Conecte uma conta para procurar seus aparelhos.");
         revalidate();
         repaint();
