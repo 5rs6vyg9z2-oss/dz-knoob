@@ -35,7 +35,7 @@ final class LivePlayerPanel extends JPanel {
     private final WrappingLabel rgbStatus =
             new WrappingLabel("RGB • iluminação decorativa", 11, UiKit.MUTED);
     private long animationTime = System.nanoTime();
-    private boolean loading;
+    private boolean loading, closed;
     private int refreshGeneration;
     private SpotifyApi.NowPlaying state;
     private BufferedImage artwork;
@@ -126,8 +126,6 @@ final class LivePlayerPanel extends JPanel {
         add(info, BorderLayout.CENTER);
         clock = new Timer(250, e -> updateClock());
         polling = new Timer(8000, e -> refresh());
-        clock.start();
-        polling.start();
 
         animation =
                 new Timer(
@@ -144,19 +142,29 @@ final class LivePlayerPanel extends JPanel {
                                     (vinyl.angle + elapsed * Math.PI * 2 * 33.333 / 60)
                                             % (Math.PI * 2);
                             vinyl.repaint();
-                            if (reactive() && getParent() != null && getParent().getParent() != null) {
+                            if (reactive()
+                                    && getParent() != null
+                                    && getParent().getParent() != null) {
                                 getParent().getParent().repaint();
                             }
                         });
-        addHierarchyListener(e -> {
-            if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0) {
-                syncAnimation();
-            }
-        });
+        addHierarchyListener(
+                e -> {
+                    if ((e.getChangeFlags() & java.awt.event.HierarchyEvent.SHOWING_CHANGED) != 0) {
+                        syncAnimation();
+                    }
+                });
     }
 
     private void syncAnimation() {
-        if (isShowing() && state != null && state.playing()) {
+        if (!closed && isShowing()) {
+            clock.start();
+            polling.start();
+        } else {
+            clock.stop();
+            polling.stop();
+        }
+        if (!closed && isShowing() && state != null && state.playing()) {
             if (!animation.isRunning()) {
                 animationTime = System.nanoTime();
                 animation.start();
@@ -167,8 +175,8 @@ final class LivePlayerPanel extends JPanel {
     }
 
     void refreshSpectrumLabel() {
-        rgbStatus.setText(KnobSettings.rgb()
-                ? "RGB decorativo • sem captura de áudio" : "RGB desativado");
+        rgbStatus.setText(
+                KnobSettings.rgb() ? "RGB decorativo • sem captura de áudio" : "RGB desativado");
     }
 
     void responsiveSize(int width) {
@@ -199,7 +207,8 @@ final class LivePlayerPanel extends JPanel {
     }
 
     void refresh(boolean userAction) {
-        if (api.rateLimitSeconds() > 0
+        if (closed
+                || api.rateLimitSeconds() > 0
                 || (!userAction && !api.backgroundAllowed())
                 || ControlMode.local()
                 || !isShowing()
@@ -218,23 +227,17 @@ final class LivePlayerPanel extends JPanel {
                                 RequestMetrics.call(!userAction, api::nowPlaying);
                         SwingUtilities.invokeLater(
                                 () -> {
-                                    if (version != refreshGeneration
-                                            || ticket != AppAccess.generation()
-                                            || !AppAccess.active()) {
+                                    if (!finishRefresh(version, ticket)) {
                                         return;
                                     }
-                                    loading = false;
                                     showState(playing);
                                 });
                     } catch (Exception ex) {
                         SwingUtilities.invokeLater(
                                 () -> {
-                                    if (version != refreshGeneration
-                                            || ticket != AppAccess.generation()
-                                            || !AppAccess.active()) {
+                                    if (!finishRefresh(version, ticket)) {
                                         return;
                                     }
-                                    loading = false;
                                     device.setText(
                                             ex instanceof SpotifyApi.ApiError error
                                                             && error.status == 429
@@ -245,7 +248,19 @@ final class LivePlayerPanel extends JPanel {
                 });
     }
 
+    private boolean finishRefresh(int version, long ticket) {
+        if (closed || version != refreshGeneration) {
+            return false;
+        }
+        // A resposta antiga não deve atualizar a conta nova, mas deve liberar a próxima consulta.
+        loading = false;
+        return ticket == AppAccess.generation() && AppAccess.active();
+    }
+
     void showState(SpotifyApi.NowPlaying playing) {
+        if (closed) {
+            return;
+        }
         state = playing;
         syncAnimation();
         refreshSpectrumLabel();
@@ -291,7 +306,9 @@ final class LivePlayerPanel extends JPanel {
                         BufferedImage ready = image;
                         SwingUtilities.invokeLater(
                                 () -> {
-                                    if (ticket == AppAccess.generation() && imageUrl.equals(url)) {
+                                    if (!closed
+                                            && ticket == AppAccess.generation()
+                                            && imageUrl.equals(url)) {
                                         artwork = ready;
                                         vinyl.artwork = ready;
                                         vinyl.repaint();
@@ -357,6 +374,8 @@ final class LivePlayerPanel extends JPanel {
     }
 
     void close() {
+        closed = true;
+        loading = false;
         refreshGeneration++;
         state = null;
         clock.stop();
@@ -376,6 +395,21 @@ final class LivePlayerPanel extends JPanel {
                             player =
                                     new LivePlayerPanel(
                                             new SpotifyApi(folder.resolve("account.properties")));
+                            if (player.clock.isRunning() || player.polling.isRunning()) {
+                                throw new AssertionError(
+                                        "Painel oculto iniciou timers desnecessários");
+                            }
+                            player.loading = true;
+                            player.refreshGeneration = 2;
+                            player.finishRefresh(1, -1);
+                            if (!player.loading) {
+                                throw new AssertionError(
+                                        "Resposta antiga liberou consulta mais recente");
+                            }
+                            if (player.finishRefresh(2, -1) || player.loading) {
+                                throw new AssertionError(
+                                        "Troca de sessão bloqueou consultas futuras");
+                            }
                             player.showState(
                                     new SpotifyApi.NowPlaying(
                                             "Uma música com título muito longo para verificar que todas as palavras aparecem corretamente quando a janela fica maximizada",

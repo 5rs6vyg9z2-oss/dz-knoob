@@ -11,6 +11,9 @@ import javax.imageio.ImageReader;
 import javax.imageio.stream.ImageInputStream;
 
 final class MediaImages {
+    private static final HttpClient CLIENT =
+            HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
+
     static BufferedImage load(String url) throws Exception {
         if (url.isBlank()) {
             return null;
@@ -19,9 +22,8 @@ final class MediaImages {
         if (!allowed(uri)) {
             return null;
         }
-        HttpClient client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5)).build();
         var response =
-                client.send(
+                CLIENT.send(
                         HttpRequest.newBuilder(uri).timeout(Duration.ofSeconds(8)).GET().build(),
                         HttpJson.bytes(2_000_000));
         return response.statusCode() != 200 ? null : decode(response.body());

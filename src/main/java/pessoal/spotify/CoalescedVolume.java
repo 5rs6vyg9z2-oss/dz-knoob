@@ -45,8 +45,18 @@ final class CoalescedVolume {
         }
         pending += delta;
         if (!scheduled && pending != 0) {
-            scheduled = true;
+            schedule();
+        }
+    }
+
+    private void schedule() {
+        scheduled = true;
+        try {
             executor.execute(this::send);
+        } catch (RuntimeException rejected) {
+            scheduled = false;
+            pending = 0;
+            throw rejected;
         }
     }
 
@@ -74,8 +84,7 @@ final class CoalescedVolume {
                 scheduled = false;
                 // Vai para o fim da fila, permitindo que cliques já enfileirados sejam executados.
                 if (pending != 0) {
-                    scheduled = true;
-                    executor.execute(this::send);
+                    schedule();
                 }
             }
         }
@@ -118,6 +127,32 @@ final class CoalescedVolume {
         if (!sent.equals(java.util.List.of(3, 1))) {
             throw new AssertionError("Perfis misturaram giros");
         }
-        System.out.println("Fila de volume sem pedidos redundantes verificada.");
+        boolean[] reject = {true};
+        var recoverable =
+                new CoalescedVolume(
+                        task -> {
+                            if (reject[0]) {
+                                throw new java.util.concurrent.RejectedExecutionException(
+                                        "fixture");
+                            }
+                            queue.add(task);
+                        },
+                        sent::add);
+        try {
+            recoverable.add(9);
+            throw new AssertionError("Rejeição não foi propagada");
+        } catch (java.util.concurrent.RejectedExecutionException expected) {
+        }
+        reject[0] = false;
+        recoverable.add(2);
+        if (queue.isEmpty()) {
+            throw new AssertionError("Fila ficou permanentemente marcada como ocupada");
+        }
+        queue.remove().run();
+        if (!sent.equals(java.util.List.of(3, 1, 2))) {
+            throw new AssertionError("Comando rejeitado reapareceu após recuperação");
+        }
+        System.out.println(
+                "Fila de volume sem pedidos redundantes e recuperação após rejeição verificadas.");
     }
 }

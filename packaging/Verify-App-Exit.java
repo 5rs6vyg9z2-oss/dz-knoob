@@ -30,6 +30,7 @@ class VerifyAppExit {
             Class.forName("pessoal.spotify.Main")
                     .getMethod("main", String[].class)
                     .invoke(null, (Object) new String[0]);
+            Files.writeString(Path.of("exit-ready"), "ready");
             EventQueue.invokeLater(
                     () -> {
                         try {
@@ -88,6 +89,8 @@ class VerifyAppExit {
         try {
             save.invoke(session, "Local: fixture");
             for (String mode : java.util.List.of("tray", "footer", "tray")) {
+                Path ready = folder.resolve("exit-ready");
+                Files.deleteIfExists(ready);
                 app =
                         new ProcessBuilder(
                                         Path.of(System.getProperty("java.home"), "bin/java.exe")
@@ -101,7 +104,24 @@ class VerifyAppExit {
                                 .redirectError(ProcessBuilder.Redirect.DISCARD)
                                 .redirectOutput(ProcessBuilder.Redirect.DISCARD)
                                 .start();
+                long startupDeadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(45);
+                while (!Files.exists(ready)
+                        && app.isAlive()
+                        && System.nanoTime() < startupDeadline) {
+                    Thread.sleep(100);
+                }
+                if (!Files.exists(ready)) {
+                    throw new AssertionError("Inicialização do teste não terminou: " + mode);
+                }
                 if (!app.waitFor(15, TimeUnit.SECONDS)) {
+                    new ProcessBuilder(
+                                    Path.of(System.getProperty("java.home"), "bin/jcmd.exe")
+                                            .toString(),
+                                    Long.toString(app.pid()),
+                                    "Thread.print")
+                            .inheritIO()
+                            .start()
+                            .waitFor();
                     throw new AssertionError("Encerramento pela interface ficou preso: " + mode);
                 }
                 if (app.exitValue() != 0) {
