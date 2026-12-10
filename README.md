@@ -51,6 +51,10 @@ Os arquivos `Verify-*.java` em `packaging` verificam cenários específicos, com
 
 ## Limitações conhecidas
 
+No modo Premium, o knob usa a API oficial também após falhas de rede: não alterna automaticamente para o áudio do Windows. O modo local continua disponível por escolha explícita. Sem internet, com autorização revogada ou durante um bloqueio do Spotify, os comandos de API podem ficar indisponíveis.
+
+A captura de teclado e mouse é renovada a cada cinco segundos para recuperar hooks removidos silenciosamente pelo Windows, sem simular teclas. O estado dos botões é preservado. Isso não oferece garantia de captura na tela segura do Windows nem impede perda de eventos durante falhas do sistema.
+
 A mudança de aparelho é detectada por consultas à API do Spotify. O monitor compartilha respostas entre os widgets e consulta a cada 5 segundos com o painel aberto, 10 segundos na bandeja e 30 segundos com reprodução pausada ou inativa. A resposta da rede e os limites do Spotify podem aumentar esse tempo; um erro 429 respeita o prazo informado pelo servidor.
 
 Janelas sempre no topo não se sobrepõem à tela segura de permissões do Windows. Players de navegador podem compartilhar a sessão de áudio entre abas. O efeito RGB é decorativo e não analisa a música.

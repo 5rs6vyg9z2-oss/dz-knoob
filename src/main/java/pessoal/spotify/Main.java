@@ -264,6 +264,10 @@ public final class Main {
                 LocalInputSelfTest.verify();
                 return;
             }
+            if (args[0].equals("--hook-recovery-test")) {
+                KeyboardHook.verifyRecovery();
+                return;
+            }
             if (args[0].equals("--update-test")) {
                 UpdateSelfTest.verify();
                 return;
@@ -773,7 +777,7 @@ public final class Main {
                                 return;
                             }
                             panel.message(
-                                    "Sem conexão com Spotify. Controle local deste computador disponível; reconexão automática em segundo plano.",
+                                    "Sem conexão com Spotify. O controle permanece pela API oficial; aguardando reconexão.",
                                     false);
                         } catch (Exception ex) {
                             panel.message(

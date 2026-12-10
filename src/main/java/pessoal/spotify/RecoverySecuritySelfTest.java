@@ -34,15 +34,14 @@ final class RecoverySecuritySelfTest {
             ControlMode.networkLost(old);
             check(!ControlMode.localTransport());
             ControlMode.networkLost(ticket);
-            check(ControlMode.localTransport());
+            check(!ControlMode.localTransport());
             ControlMode.networkRestored(old);
-            check(ControlMode.localTransport());
+            check(!ControlMode.localTransport());
             AudioSessions.Source
                     chrome = new AudioSessions.Source("fixture", 1, "chrome.exe", 1, 50, false),
                     spotify = new AudioSessions.Source("fixture", 2, "Spotify.exe", 1, 50, false);
             deny(() -> ControlMode.requireLocalAudio(chrome, ticket));
-            ControlMode.requireLocalAudio(spotify, ticket);
-            checks++;
+            deny(() -> ControlMode.requireLocalAudio(spotify, ticket));
             for (String app :
                     List.of(
                             "Chrome.exe",
@@ -63,7 +62,7 @@ final class RecoverySecuritySelfTest {
                 var media =
                         new MediaBridge.Session(
                                 "0".repeat(32), app, "", "", false, true, true, true);
-                ControlMode.requireLocalMedia(media, ticket);
+                deny(() -> ControlMode.requireLocalMedia(media, ticket));
                 check(LocalPlayers.matches(app, "spotify.exe"));
             }
             ControlMode.restore("Local: fixture");
