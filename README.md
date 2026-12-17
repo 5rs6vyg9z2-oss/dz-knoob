@@ -15,7 +15,9 @@ O projeto nasceu para controlar o Spotify sem alterar o volume geral do computad
 
 ## Instalar
 
-Instalação e atualizações: [Microsoft Store](https://apps.microsoft.com/detail/9N7CR2Q2DSRK). O canal anterior de download foi desativado.
+Baixe o instalador Windows x64 com Java incluído em [Releases](https://github.com/5rs6vyg9z2-oss/dz-knoob/releases/latest). Escolha o arquivo EXE; o ZIP de código-fonte não instala o aplicativo. Confira também o arquivo SHA256SUMS.txt da mesma Release.
+
+A edição EXE precisa de instalação manual das próximas versões e não é atualizada pela Store. A edição da [Microsoft Store](https://apps.microsoft.com/detail/9N7CR2Q2DSRK) segue seu próprio ciclo de certificação e pode ter outra versão.
 
 ## Compilar e executar
 
