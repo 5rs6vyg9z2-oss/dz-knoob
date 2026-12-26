@@ -110,10 +110,6 @@ final class KeyRouter {
                 checkHold(now);
                 if (!held) {
                     commands.offer(0);
-                    System.out.println(
-                            "Botão do knob: pressão curta de "
-                                    + Math.max(0, (now - playbackStarted) / 1_000_000)
-                                    + " ms.");
                 }
                 playbackDown = false;
                 pressedPlaybackKey = -1;

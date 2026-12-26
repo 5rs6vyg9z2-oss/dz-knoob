@@ -15,7 +15,9 @@ O projeto nasceu para controlar o Spotify sem alterar o volume geral do computad
 
 ## Instalar
 
-Instalação e atualizações: [Microsoft Store](https://apps.microsoft.com/detail/9N7CR2Q2DSRK). O canal anterior de download foi desativado.
+Baixe o instalador Windows x64 com Java incluído em [Releases](https://github.com/5rs6vyg9z2-oss/dz-knoob/releases/latest). Escolha o arquivo EXE; o ZIP de código-fonte não instala o aplicativo. Confira também o arquivo SHA256SUMS.txt da mesma Release.
+
+A edição EXE precisa de instalação manual das próximas versões e não é atualizada pela Store. A edição da [Microsoft Store](https://apps.microsoft.com/detail/9N7CR2Q2DSRK) segue seu próprio ciclo de certificação e pode ter outra versão.
 
 ## Compilar e executar
 
@@ -54,6 +56,10 @@ java -jar "CAMINHO/target/DZ KnooB.jar" --rate-limit-test
 Os arquivos `Verify-*.java` em `packaging` verificam cenários específicos, como troca de aparelho, pop-up na bandeja e sincronização do volume.
 
 ## Limitações conhecidas
+
+No modo Premium, o knob usa a API oficial também após falhas de rede: não alterna automaticamente para o áudio do Windows. O modo local continua disponível por escolha explícita. Sem internet, com autorização revogada ou durante um bloqueio do Spotify, os comandos de API podem ficar indisponíveis.
+
+A captura de teclado e mouse é renovada a cada cinco segundos para recuperar hooks removidos silenciosamente pelo Windows, sem simular teclas. O estado dos botões é preservado. Isso não oferece garantia de captura na tela segura do Windows nem impede perda de eventos durante falhas do sistema.
 
 A mudança de aparelho é detectada por consultas à API do Spotify. O monitor compartilha respostas entre os widgets e consulta a cada 5 segundos com o painel aberto, 10 segundos na bandeja e 30 segundos com reprodução pausada ou inativa. A resposta da rede e os limites do Spotify podem aumentar esse tempo; um erro 429 respeita o prazo informado pelo servidor.
 

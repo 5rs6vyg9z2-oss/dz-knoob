@@ -11,8 +11,8 @@ final class OfflineSelfTest {
                 throw new AssertionError("Premium começou offline");
             }
             ControlMode.networkLost();
-            if (ControlMode.local() || !ControlMode.localTransport()) {
-                throw new AssertionError("Fallback alterou o modo da conta");
+            if (ControlMode.local() || ControlMode.localTransport()) {
+                throw new AssertionError("Falha de rede ativou controle local no modo API");
             }
             ControlMode.networkRestored();
             if (ControlMode.localTransport()) {

@@ -30,7 +30,7 @@ final class ControlMode {
     }
 
     static boolean localTransport() {
-        return local || offline;
+        return local;
     }
 
     static boolean local() {
@@ -71,9 +71,8 @@ final class ControlMode {
                 api,
                 ticket,
                 () -> api.clicks(count),
-                () -> LocalPlayers.spotifyClicks(count, ticket),
                 "Sem conexão com o aparelho remoto. Nenhum comando local foi enviado.",
-                "Conexão indisponível. O próximo clique usará o Spotify local; o comando não foi repetido para evitar pular duas faixas.");
+                "Conexão indisponível. O controle continuará pela API oficial; nenhum comando local foi enviado.");
     }
 
     static void volume(SpotifyApi api, int change) throws Exception {
@@ -86,30 +85,24 @@ final class ControlMode {
                 api,
                 ticket,
                 () -> api.volume(change),
-                () -> LocalPlayers.spotifyVolume(change, ticket),
                 "Sem conexão com o aparelho remoto. Nenhum áudio local foi alterado.",
-                "Conexão indisponível. O próximo giro ajustará somente o áudio do Spotify neste computador.");
+                "Conexão indisponível. O volume continuará pela API oficial; nenhum áudio local foi alterado.");
     }
 
     private static void executeSpotifyCommand(
             SpotifyApi api,
             long ticket,
             Main.Action apiCommand,
-            Main.Action localCommand,
             String remoteFailure,
             String localFailure)
             throws Exception {
         requirePlaybackAuthorization(api);
-        if (offline && !api.remoteTarget()) {
-            localCommand.run();
-            return;
-        }
         try {
             apiCommand.run();
         } catch (SpotifyApi.DeviceUnavailable unavailable) {
             networkLost(ticket);
             AppAccess.require(ticket);
-            localCommand.run();
+            throw unavailable;
         } catch (java.io.IOException failure) {
             networkLost(ticket);
             AppAccess.require(ticket);

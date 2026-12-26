@@ -1273,10 +1273,9 @@ final class ControlPanel extends JFrame {
     }
 
     void open() {
-        profilePanel.load();
-        syncControls();
-        setVisible(true);
         WindowPresentation.show(this);
+        syncControls();
+        profilePanel.load();
         refreshPlayer();
     }
 

@@ -128,6 +128,14 @@ public final class KeyboardHook implements AutoCloseable {
     private final LowLevelMouseProc mouseCallback = this::onMouse;
     private final LowLevelKeyboardProc callback = this::onKey;
     private final Thread thread = new Thread(this::run, "windows-keyboard-hook");
+    private static final int REARM = 0x8000 + 91;
+    private final ScheduledExecutorService recovery =
+            Executors.newSingleThreadScheduledExecutor(r -> {
+                Thread t = new Thread(r, "keyboard-hook-recovery");
+                t.setDaemon(true);
+                return t;
+            });
+    private volatile long installations;
 
     public KeyboardHook(BlockingQueue<Integer> commands) throws InterruptedException {
         this(commands, true);
@@ -142,6 +150,12 @@ public final class KeyboardHook implements AutoCloseable {
         if (failure != null) {
             throw failure;
         }
+        // O Windows pode remover um hook lento sem avisar. Renova na própria thread,
+        // sem sintetizar teclas nem tocar nos comandos ou no estado de pressão.
+        recovery.scheduleWithFixedDelay(
+                () -> User32.INSTANCE.PostThreadMessage(
+                        threadId, REARM, new WPARAM(0), new LPARAM(0)),
+                5, 5, TimeUnit.SECONDS);
     }
 
     public void setEnabled(boolean value) {
@@ -226,23 +240,18 @@ public final class KeyboardHook implements AutoCloseable {
             // Cria a fila antes de permitir que close() envie WM_QUIT.
             MSG msg = new MSG();
             User32.INSTANCE.PeekMessage(msg, null, 0, 0, 0);
-            hook =
-                    User32.INSTANCE.SetWindowsHookEx(
-                            13, callback, Kernel32.INSTANCE.GetModuleHandle(null), 0);
-            if (hook == null) {
-                throw new IllegalStateException(
-                        "Falha ao capturar teclado: " + Kernel32.INSTANCE.GetLastError());
-            }
-            mouseHook =
-                    User32.INSTANCE.SetWindowsHookEx(
-                            14, mouseCallback, Kernel32.INSTANCE.GetModuleHandle(null), 0);
-            if (mouseHook == null) {
-                throw new IllegalStateException(
-                        "Falha ao capturar botões do mouse: " + Kernel32.INSTANCE.GetLastError());
-            }
+            installHooks();
             ready.countDown();
             int result;
             while ((result = User32.INSTANCE.GetMessage(msg, null, 0, 0)) > 0) {
+                if (msg.message == REARM) {
+                    try {
+                        installHooks();
+                    } catch (RuntimeException ex) {
+                        System.err.println("Recuperação do teclado: " + ex.getMessage());
+                    }
+                    continue;
+                }
                 User32.INSTANCE.TranslateMessage(msg);
                 User32.INSTANCE.DispatchMessage(msg);
             }
@@ -252,6 +261,7 @@ public final class KeyboardHook implements AutoCloseable {
         } catch (RuntimeException ex) {
             failure = ex;
         } finally {
+            recovery.shutdownNow();
             ready.countDown();
             if (hook != null) {
                 User32.INSTANCE.UnhookWindowsHookEx(hook);
@@ -262,7 +272,50 @@ public final class KeyboardHook implements AutoCloseable {
         }
     }
 
+    private void installHooks() {
+        HHOOK nextKeyboard = User32.INSTANCE.SetWindowsHookEx(
+                13, callback, Kernel32.INSTANCE.GetModuleHandle(null), 0);
+        if (nextKeyboard == null) {
+            throw new IllegalStateException("Falha ao capturar teclado: " + Kernel32.INSTANCE.GetLastError());
+        }
+        HHOOK nextMouse = User32.INSTANCE.SetWindowsHookEx(
+                14, mouseCallback, Kernel32.INSTANCE.GetModuleHandle(null), 0);
+        if (nextMouse == null) {
+            User32.INSTANCE.UnhookWindowsHookEx(nextKeyboard);
+            throw new IllegalStateException("Falha ao capturar mouse: " + Kernel32.INSTANCE.GetLastError());
+        }
+        HHOOK previousKeyboard = hook, previousMouse = mouseHook;
+        hook = nextKeyboard;
+        mouseHook = nextMouse;
+        if (previousKeyboard != null) {
+            User32.INSTANCE.UnhookWindowsHookEx(previousKeyboard);
+        }
+        if (previousMouse != null) {
+            User32.INSTANCE.UnhookWindowsHookEx(previousMouse);
+        }
+        installations++;
+    }
+
+    static void verifyRecovery() throws Exception {
+        var queue = new ArrayBlockingQueue<Integer>(20);
+        try (KeyboardHook hook = new KeyboardHook(queue, false)) {
+            if (!hook.verifyCallback()) {
+                throw new AssertionError("Callback inicial indisponível");
+            }
+            long before = hook.installations;
+            long until = System.nanoTime() + TimeUnit.SECONDS.toNanos(8);
+            while (hook.installations == before && System.nanoTime() < until) {
+                Thread.sleep(50);
+            }
+            if (hook.installations == before || !hook.verifyCallback()) {
+                throw new AssertionError("Hook não foi renovado");
+            }
+        }
+        System.out.println("HOOK_RECOVERY_OK: renovação e callback confirmados.");
+    }
+
     public void close() {
+        recovery.shutdownNow();
         router.cancelCapture();
         router.enabled(false);
         commands.clear();
