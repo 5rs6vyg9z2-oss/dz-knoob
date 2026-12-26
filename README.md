@@ -76,4 +76,10 @@ Para relatar um problema de segurança, use o contato de suporte `dzd2711@outloo
 Este repositório contém o código da versão de desenvolvimento. A versão disponível na Microsoft Store pode ser diferente.
 ## Manutenção
 
+O EXE 1.4.16 usa Inno Setup em modo por usuário (`PrivilegesRequired=lowest`), sem MSI/Windows Installer e sem solicitar administrador. Isso elimina a dependência que produzia o erro MSI 2503; políticas corporativas, antivírus ou falta de espaço ainda podem impedir a instalação. O Java continua incluído. O instalador cria log automático na pasta temporária do usuário.
+
+Compile com `packaging/Build-Exe.ps1 -JdkRoot <JDK> -InnoCompiler <ISCC.exe>` (Inno Setup 6.4.3 ou compatível). A imagem do aplicativo continua sendo gerada pelo jpackage, mas o EXE é empacotado pelo Inno Setup. As ferramentas ficam fora do Git.
+
+Os binários são instalados em `%LOCALAPPDATA%\Programs\DZ KnooB`, separados dos dados em `%LOCALAPPDATA%\DZ KnooB`. Atualizações preservam configurações e sessões; a desinstalação remove apenas os arquivos instalados. O instalador MSI antigo não é desinstalado automaticamente, para não depender do Windows Installer que pode estar com falha. Seu registro antigo pode permanecer em Aplicativos instalados; os novos atalhos abrem a instalação atual.
+
 Veja [ARQUITETURA.md](ARQUITETURA.md) para localizar cada responsabilidade. Use `packaging/Format-Code.ps1` para padronizar os fontes e `packaging/Test-Code.ps1` para compilar e executar os testes em ambiente isolado.

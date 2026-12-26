@@ -1,9 +1,9 @@
-param([string]$JdkRoot, [string]$WixRoot, [string]$RuntimeImage)
+param([string]$JdkRoot, [string]$InnoCompiler, [string]$RuntimeImage)
 $ErrorActionPreference = 'Stop'
 $project = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 if (!$JdkRoot) { $JdkRoot = (Get-ChildItem (Join-Path $PSScriptRoot 'tools/temurin21') -Directory | Select-Object -First 1).FullName }
-if (!$WixRoot) { $WixRoot = Join-Path $PSScriptRoot 'tools/wix314' }
-foreach ($file in @((Join-Path $JdkRoot 'bin/jpackage.exe'), (Join-Path $WixRoot 'candle.exe'), (Join-Path $WixRoot 'light.exe'))) {
+if (!$InnoCompiler) { $InnoCompiler = Join-Path $PSScriptRoot 'tools/inno6/ISCC.exe' }
+foreach ($file in @((Join-Path $JdkRoot 'bin/jpackage.exe'), $InnoCompiler)) {
     if (!(Test-Path -LiteralPath $file)) { throw "Ferramenta ausente: $file" }
 }
 Push-Location $project
@@ -50,11 +50,10 @@ try {
     } finally { Pop-Location }
     & (Join-Path $JdkRoot 'bin/jpackage.exe') --type app-image --name 'DZ KnooB' --app-version $version --vendor DZ --input $inputFolder --main-jar 'DZ KnooB.jar' --main-class pessoal.spotify.Main --runtime-image $runtime --dest (Join-Path $build 'image') --icon 'DZ KnooB.ico' --java-options '-Dknoob.installed=true' --java-options '-Dfile.encoding=UTF-8'
     if ($LASTEXITCODE -ne 0) { throw 'Falha no executável.' }
-    $env:PATH = $WixRoot + ';' + $previousPath
-    & (Join-Path $JdkRoot 'bin/jpackage.exe') --type exe --name 'DZ KnooB' --app-version $version --vendor DZ --app-image (Join-Path $build 'image/DZ KnooB') --dest $output --win-per-user-install --win-menu --win-menu-group 'DZ KnooB' --win-shortcut --win-upgrade-uuid 'c218fbcd-a8e5-49f3-9db6-720c646c653c'
+    $image = Join-Path $build 'image/DZ KnooB'
+    & $InnoCompiler "/DAppVersion=$version" "/DImageDir=$image" "/DOutputFolder=$output" (Join-Path $PSScriptRoot 'DZ-KnooB.iss')
     if ($LASTEXITCODE -ne 0) { throw 'Falha no instalador.' }
     $installer = Join-Path $output ("DZ-KnooB-Setup-$version.exe")
-    Move-Item -LiteralPath (Join-Path $output "DZ KnooB-$version.exe") -Destination $installer
     $hash = (Get-FileHash -LiteralPath $installer -Algorithm SHA256).Hash.ToLowerInvariant()
     "$hash  $([IO.Path]::GetFileName($installer))" | Set-Content -LiteralPath (Join-Path $output 'SHA256SUMS.txt') -Encoding ascii
     $manifest = @{version=$version;installer=$installer;sha256=$hash;image=(Join-Path $build 'image/DZ KnooB');signature=(Get-AuthenticodeSignature -LiteralPath $installer).Status.ToString()}
