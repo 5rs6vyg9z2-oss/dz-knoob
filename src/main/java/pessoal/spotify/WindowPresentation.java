@@ -4,6 +4,7 @@ import com.sun.jna.Native;
 import com.sun.jna.platform.win32.User32;
 import com.sun.jna.platform.win32.WinDef.HWND;
 
+import java.awt.Dialog;
 import java.awt.Frame;
 import java.awt.Window;
 
@@ -11,7 +12,7 @@ import java.awt.Window;
 final class WindowPresentation {
     static void show(Window window) {
         if (window instanceof Frame frame) {
-            frame.setExtendedState(Frame.NORMAL);
+            frame.setExtendedState(restoredState(frame.getExtendedState()));
         }
         if (window.isDisplayable()) {
             HWND handle = new HWND(Native.getWindowPointer(window));
@@ -30,5 +31,15 @@ final class WindowPresentation {
         }
         window.toFront();
         window.requestFocus();
+        // Uma janela modal pode continuar bloqueando o painel mesmo depois de restaurá-lo.
+        for (Window child : window.getOwnedWindows()) {
+            if (child instanceof Dialog dialog && dialog.isModal() && child.isVisible()) {
+                show(child);
+            }
+        }
+    }
+
+    static int restoredState(int state) {
+        return state & ~Frame.ICONIFIED;
     }
 }

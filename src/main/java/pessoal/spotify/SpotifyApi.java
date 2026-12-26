@@ -3,7 +3,6 @@ package pessoal.spotify;
 import com.google.gson.*;
 import com.sun.net.httpserver.HttpServer;
 
-import java.awt.Desktop;
 import java.net.*;
 import java.net.http.*;
 import java.nio.charset.StandardCharsets;
@@ -412,7 +411,13 @@ final class SpotifyApi {
     }
 
     String clientId() {
-        return settings.getProperty("client_id", System.getProperty("knoob.spotifyClientId", ""));
+        return SpotifyAuthorization.clientId(settings.getProperty("client_id", ""));
+    }
+
+    private java.util.function.Consumer<String> authorizationLink = url -> {};
+
+    void authorizationLink(java.util.function.Consumer<String> listener) {
+        authorizationLink = listener;
     }
 
     private static String encode(String value) {
@@ -483,7 +488,13 @@ final class SpotifyApi {
                             + challenge
                             + "&state="
                             + state;
-            Desktop.getDesktop().browse(URI.create(url));
+            authorizationLink.accept(url);
+            try {
+                SpotifyAuthorization.open(URI.create(url));
+            } catch (Exception browserUnavailable) {
+                // O link permanece disponível enquanto o callback aguarda o consentimento.
+                feedback.accept("Use Abrir navegador ou Copiar link para continuar sua entrada.");
+            }
             String authorizationCode = callback.code.get(5, TimeUnit.MINUTES);
             JsonObject tokens =
                     token(
@@ -512,6 +523,7 @@ final class SpotifyApi {
             }
         } finally {
             server.stop(0);
+            authorizationLink.accept("");
         }
     }
 

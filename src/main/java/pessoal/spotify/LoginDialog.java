@@ -26,6 +26,7 @@ final class LoginDialog extends JDialog {
     private final java.util.List<JButton> buttons = new ArrayList<>();
     private boolean accepted, busy;
     private boolean localChoice;
+    private java.net.URI pendingAuthorization;
     private final long attempt = AppAccess.begin();
 
     LoginDialog(SpotifyApi api) {
@@ -119,19 +120,14 @@ final class LoginDialog extends JDialog {
         form.add(Box.createVerticalStrut(34));
         JButton spotify =
                 providerButton(
-                        "Spotify Premium",
+                        "Entrar com Spotify Premium",
                         true,
                         () -> {
                             String id = api.clientId();
                             if (!api.connected() && id.isBlank()) {
-                                id =
-                                        JOptionPane.showInputDialog(
-                                                this,
-                                                "Client ID Spotify • redirect: "
-                                                        + SpotifyApi.REDIRECT);
-                                if (id == null) {
-                                    return;
-                                }
+                                notifyText(
+                                        "A conexão Spotify não foi configurada neste pacote. Você pode usar o controle gratuito do PC.");
+                                return;
                             }
                             String client = id;
                             run(
@@ -157,33 +153,62 @@ final class LoginDialog extends JDialog {
                             run(() -> "Este computador");
                         }));
         form.add(Box.createVerticalStrut(14));
-        form.add(
-                providerButton(
-                        "Google • Spotify Premium",
+        JPanel browserActions = UiKit.clear();
+        browserActions.setLayout(new FlowLayout(FlowLayout.LEFT, 0, 0));
+        JButton reopenBrowser =
+                UiKit.button(
+                        "Abrir navegador",
                         false,
                         () -> {
-                            if (!GoogleLogin.configured()) {
-                                JOptionPane.showMessageDialog(
-                                        this,
-                                        "Importe o JSON OAuth Google do tipo Aplicativo para computador.\nSem essa configuração, o Google não autoriza o login.",
-                                        "Configurar Google",
-                                        JOptionPane.INFORMATION_MESSAGE);
-                                JFileChooser chooser = new JFileChooser();
-                                chooser.setDialogTitle("Importar credenciais OAuth desktop Google");
-                                if (chooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
-                                    return;
-                                }
+                            java.net.URI uri = pendingAuthorization;
+                            if (uri == null) {
+                                return;
+                            }
+                            Thread browser =
+                                    new Thread(
+                                            () -> {
+                                                try {
+                                                    SpotifyAuthorization.open(uri);
+                                                } catch (Exception ex) {
+                                                    SwingUtilities.invokeLater(
+                                                            () -> {
+                                                                if (isDisplayable()) {
+                                                                    notifyText(
+                                                                            "Não foi possível abrir o navegador. Use Copiar link e cole no seu navegador.");
+                                                                }
+                                                            });
+                                                }
+                                            },
+                                            "knoob-login-browser");
+                            browser.setDaemon(true);
+                            browser.start();
+                        });
+        JButton copyLink =
+                UiKit.button(
+                        "Copiar link",
+                        false,
+                        () -> {
+                            if (pendingAuthorization != null) {
                                 try {
-                                    GoogleLogin.config(chooser.getSelectedFile().toPath());
-                                    GoogleLogin.importConfiguration(
-                                            chooser.getSelectedFile().toPath());
-                                } catch (Exception ex) {
-                                    notifyText(ex.getMessage());
-                                    return;
+                                    Toolkit.getDefaultToolkit()
+                                            .getSystemClipboard()
+                                            .setContents(
+                                                    new java.awt.datatransfer.StringSelection(
+                                                            pendingAuthorization.toString()),
+                                                    null);
+                                    notifyText(
+                                            "Link copiado. Cole no navegador para entrar com sua conta Spotify.");
+                                } catch (IllegalStateException unavailable) {
+                                    notifyText(
+                                            "A área de transferência está ocupada. Tente novamente.");
                                 }
                             }
-                            run(GoogleLogin::login);
-                        }));
+                        });
+        browserActions.add(reopenBrowser);
+        browserActions.add(copyLink);
+        browserActions.setAlignmentX(LEFT_ALIGNMENT);
+        browserActions.setVisible(false);
+        form.add(browserActions);
         form.add(Box.createVerticalStrut(20));
         notice.setText(" ");
         notice.setForeground(new Color(177, 190, 180));
@@ -198,6 +223,23 @@ final class LoginDialog extends JDialog {
         setMinimumSize(new Dimension(740, 560));
         setLocationRelativeTo(null);
         getRootPane().setDefaultButton(spotify);
+        api.authorizationLink(
+                url ->
+                        SwingUtilities.invokeLater(
+                                () -> {
+                                    if (!isDisplayable()) {
+                                        return;
+                                    }
+                                    pendingAuthorization =
+                                            url.isBlank() ? null : java.net.URI.create(url);
+                                    browserActions.setVisible(pendingAuthorization != null);
+                                    if (pendingAuthorization != null) {
+                                        notifyText(
+                                                "Continue no navegador para autorizar o Spotify. Depois, volte ao KnooB.");
+                                    }
+                                    form.revalidate();
+                                    form.repaint();
+                                }));
     }
 
     private static JLabel loginLabel(String text, int size, Color color) {
@@ -428,6 +470,7 @@ final class LoginDialog extends JDialog {
     }
 
     public void dispose() {
+        pendingAuthorization = null;
         if (!accepted) {
             try {
                 AppAccess.cancel(attempt, SESSION::clear);

@@ -338,10 +338,14 @@ final class ControlPanel extends JFrame {
         BindingPanel bindings = new BindingPanel(this, hook);
         settingsPage.add(bindings);
         settingsPage.add(Box.createVerticalStrut(12));
-        JButton guide = button("Configurar knob ou atalhos", () -> {
-            openKnobSetup(false);
-            bindings.refreshAssignments();
-        }, true);
+        JButton guide =
+                button(
+                        "Configurar knob ou atalhos",
+                        () -> {
+                            openKnobSetup(false);
+                            bindings.refreshAssignments();
+                        },
+                        true);
         guide.setAlignmentX(Component.LEFT_ALIGNMENT);
         guide.setEnabled(hook != null);
         settingsPage.add(guide);
@@ -444,12 +448,14 @@ final class ControlPanel extends JFrame {
         localDialog.setMinimumSize(new Dimension(740, 480));
         DialogStyle.install(localDialog, "Players e aparelhos", false);
         devicesDialog = localDialog;
-        musicTabs.addChangeListener(e -> {
-            if (devicesDialog.isShowing() && musicTabs.getSelectedIndex() == 1
-                    && !ControlMode.local()) {
-                devicesPanel.load();
-            }
-        });
+        musicTabs.addChangeListener(
+                e -> {
+                    if (devicesDialog.isShowing()
+                            && musicTabs.getSelectedIndex() == 1
+                            && !ControlMode.local()) {
+                        devicesPanel.load();
+                    }
+                });
         JPanel quick = transparent();
         quick.setLayout(new FlowLayout(FlowLayout.LEFT));
         ProfilePicker profiles =
@@ -634,7 +640,10 @@ final class ControlPanel extends JFrame {
             return;
         }
         Window owner = settingsDialog.isShowing() ? settingsDialog : this;
-        if (new KnobSetup(owner, hook, firstLaunch).showGuide()) {
+        KnobSetup guide = new KnobSetup(owner, hook, firstLaunch);
+        if (firstLaunch) {
+            guide.showGuide(this::openDevices);
+        } else if (guide.showGuide()) {
             openDevices();
         }
     }

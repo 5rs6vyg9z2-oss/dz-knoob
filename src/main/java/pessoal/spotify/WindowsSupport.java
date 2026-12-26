@@ -31,6 +31,12 @@ final class WindowsSupport {
             throw new IllegalStateException(
                     "DZ KnooB requer Windows 10 versão 2004 ou posterior, ou Windows 11, de 64 bits.");
         }
+        try {
+            WindowsNetwork.prepare();
+        } catch (java.io.IOException ex) {
+            throw new IllegalStateException(
+                    "Não foi possível preparar a comunicação local do KnooB.", ex);
+        }
     }
 
     static void verify() {

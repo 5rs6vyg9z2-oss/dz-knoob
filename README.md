@@ -28,6 +28,10 @@ java -jar "target/DZ KnooB.jar"
 
 Também é possível executar `DZ KnooB.cmd` depois da compilação. Cada usuário configura sua própria autorização OAuth. O repositório não contém contas, tokens, sessões nem chaves de assinatura.
 
+Para distribuir um pacote com entrada direta pelo navegador, compile com o Client ID público do aplicativo: `mvn -B -ntp "-Dmaven.repo.local=.m2" "-Dspotify.clientId=CLIENT_ID_DO_KNOOB" package`. O identificador será incluído em `app-version.properties`; não use Client Secret nessa propriedade. Sem configuração válida, a tela informa a indisponibilidade da conexão Spotify e mantém o controle local disponível. O usuário final autoriza a própria conta no navegador, sem criar um aplicativo no Developer Dashboard.
+
+O botão Spotify abre o consentimento por PKCE e oferece **Abrir navegador** e **Copiar link** enquanto aguarda a autorização. A opção Google separada saiu da tela inicial; as formas de entrada na conta Spotify são escolhidas no próprio site do Spotify. O acesso geral à API ainda depende do nível e da aprovação do aplicativo no Spotify.
+
 A integração do Spotify depende das permissões concedidas ao aplicativo no Spotify Developer Dashboard. Ter Premium não elimina as restrições de acesso do próprio Spotify.
 
 ## Organização
@@ -54,6 +58,8 @@ Os arquivos `Verify-*.java` em `packaging` verificam cenários específicos, com
 A mudança de aparelho é detectada por consultas à API do Spotify. O monitor compartilha respostas entre os widgets e consulta a cada 5 segundos com o painel aberto, 10 segundos na bandeja e 30 segundos com reprodução pausada ou inativa. A resposta da rede e os limites do Spotify podem aumentar esse tempo; um erro 429 respeita o prazo informado pelo servidor.
 
 Janelas sempre no topo não se sobrepõem à tela segura de permissões do Windows. Players de navegador podem compartilhar a sessão de áudio entre abas. O efeito RGB é decorativo e não analisa a música.
+
+Na inicialização, o app define uma pasta privada `config/ipc` para os sockets internos do Java, antes de criar qualquer cliente HTTP. Isso evita depender de um `TEMP` redirecionado pelo programa que abriu o KnooB. O teste `packaging/Verify-Loopback.java` verifica o Selector, o cliente HTTP e uma resposta inteiramente local, sem acessar o Spotify.
 
 ## Segurança e privacidade
 

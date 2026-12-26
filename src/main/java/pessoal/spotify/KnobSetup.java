@@ -35,18 +35,24 @@ final class KnobSetup {
     KnobSetup(Window owner, KeyboardHook hook, boolean firstLaunch) {
         this.hook = hook;
         this.firstLaunch = firstLaunch;
-        dialog = new JDialog(owner, "Configurar knob ou atalhos", Dialog.ModalityType.APPLICATION_MODAL);
+        dialog =
+                new JDialog(
+                        owner, "Configurar knob ou atalhos", Dialog.ModalityType.APPLICATION_MODAL);
         dialog.setDefaultCloseOperation(JDialog.DISPOSE_ON_CLOSE);
-        dialog.addWindowListener(new WindowAdapter() {
-            @Override
-            public void windowClosed(WindowEvent event) {
-                stopListening();
-            }
-        });
-        timeout = new Timer(12000, e -> {
-            stopListening();
-            prompt("Não reconhecemos o sinal. Tente de novo ou escolha teclas.");
-        });
+        dialog.addWindowListener(
+                new WindowAdapter() {
+                    @Override
+                    public void windowClosed(WindowEvent event) {
+                        stopListening();
+                    }
+                });
+        timeout =
+                new Timer(
+                        12000,
+                        e -> {
+                            stopListening();
+                            prompt("Não reconhecemos o sinal. Tente de novo ou escolha teclas.");
+                        });
         timeout.setRepeats(false);
         body.setLayout(new BorderLayout(0, 14));
         body.setBorder(new EmptyBorder(22, 22, 22, 22));
@@ -85,6 +91,22 @@ final class KnobSetup {
         }
     }
 
+    void showGuide(Runnable choosePlayer) {
+        // O primeiro uso não pode manter Main.start esperando o assistente terminar.
+        dialog.setModalityType(Dialog.ModalityType.MODELESS);
+        dialog.addWindowListener(
+                new WindowAdapter() {
+                    @Override
+                    public void windowClosed(WindowEvent event) {
+                        if (openPlayers) {
+                            choosePlayer.run();
+                        }
+                    }
+                });
+        dialog.setVisible(true);
+        WindowPresentation.show(dialog);
+    }
+
     private void intro() {
         page(
                 "Como você quer controlar o áudio?",
@@ -106,13 +128,16 @@ final class KnobSetup {
     }
 
     private void prompt(String message) {
-        String directions = useKnob
-                ? KNOB_STEPS[step]
-                : "Escolha uma tecla pouco usada. Exemplos: Scroll Lock, F9 ou F10 se estiverem livres. "
-                        + "Evite teclas que você usa para digitar, jogar ou acionar outros atalhos.";
+        String directions =
+                useKnob
+                        ? KNOB_STEPS[step]
+                        : "Escolha uma tecla pouco usada. Exemplos: Scroll Lock, F9 ou F10 se estiverem livres. "
+                                + "Evite teclas que você usa para digitar, jogar ou acionar outros atalhos.";
         page((step + 1) + "/3 · " + ACTIONS[step], directions, message);
         action("Capturar sinal", true, this::listen);
-        action(useKnob ? "Usar teclas" : "Voltar", false,
+        action(
+                useKnob ? "Usar teclas" : "Voltar",
+                false,
                 useKnob ? () -> begin(false) : this::intro);
         action(firstLaunch ? "Pular" : "Cancelar", false, this::skip);
     }
@@ -124,14 +149,18 @@ final class KnobSetup {
         }
         listening = true;
         int currentAttempt = ++attempt;
-        page((step + 1) + "/3 · " + ACTIONS[step],
+        page(
+                (step + 1) + "/3 · " + ACTIONS[step],
                 (useKnob ? KNOB_STEPS[step] : "Pressione e solte a tecla escolhida.")
                         + " Você tem 12 segundos. Esc cancela a captura.",
                 "Aguardando sinal do teclado…");
-        action("Cancelar captura", false, () -> {
-            stopListening();
-            prompt("Captura cancelada.");
-        });
+        action(
+                "Cancelar captura",
+                false,
+                () -> {
+                    stopListening();
+                    prompt("Captura cancelada.");
+                });
         hook.capture(key -> SwingUtilities.invokeLater(() -> accept(currentAttempt, key)));
         timeout.restart();
     }
@@ -174,9 +203,13 @@ final class KnobSetup {
     }
 
     private void review() {
-        page("Confira seus controles",
-                "Volume +: " + KeyBindings.name(selected[0]) + "  •  Volume −: "
-                        + KeyBindings.name(selected[1]) + "  •  Reprodução: "
+        page(
+                "Confira seus controles",
+                "Volume +: "
+                        + KeyBindings.name(selected[0])
+                        + "  •  Volume −: "
+                        + KeyBindings.name(selected[1])
+                        + "  •  Reprodução: "
                         + KeyBindings.name(selected[2])
                         + ". Um toque pausa ou retoma; dois avançam e três voltam no modo Música.",
                 "");
@@ -191,9 +224,14 @@ final class KnobSetup {
             String profileName = ControlProfiles.active();
             if (ControlProfiles.configured(profileName)) {
                 ControlProfiles.Profile profile = ControlProfiles.profile(profileName);
-                ControlProfiles.save(profileName,
-                        new ControlProfiles.Profile(keys, profile.step(), profile.interval(),
-                                profile.executable(), profile.behavior()),
+                ControlProfiles.save(
+                        profileName,
+                        new ControlProfiles.Profile(
+                                keys,
+                                profile.step(),
+                                profile.interval(),
+                                profile.executable(),
+                                profile.behavior()),
                         ControlProfiles.automatic());
             } else {
                 KnobSettings.bindings(keys);
@@ -211,14 +249,18 @@ final class KnobSetup {
         } catch (java.io.IOException ex) {
             notice = "Não foi possível registrar a conclusão. O assistente pode abrir de novo.";
         }
-        page("Controles salvos",
+        page(
+                "Controles salvos",
                 "Abra Players e aparelhos, escolha o player e toque uma faixa. No modo Música, "
                         + "gire ou use suas teclas para mudar o volume e dê um toque para pausar ou retomar.",
                 notice);
-        action("Escolher player e testar", true, () -> {
-            openPlayers = true;
-            dialog.dispose();
-        });
+        action(
+                "Escolher player e testar",
+                true,
+                () -> {
+                    openPlayers = true;
+                    dialog.dispose();
+                });
         action("Concluir", false, dialog::dispose);
     }
 
@@ -229,7 +271,8 @@ final class KnobSetup {
             }
             dialog.dispose();
         } catch (Exception ex) {
-            feedback.setText("Não foi possível lembrar sua escolha. Tente novamente ou feche a janela.");
+            feedback.setText(
+                    "Não foi possível lembrar sua escolha. Tente novamente ou feche a janela.");
         }
     }
 
