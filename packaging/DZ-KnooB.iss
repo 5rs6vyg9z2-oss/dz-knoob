@@ -52,3 +52,4 @@ Name: "{userdesktop}\DZ KnooB"; Filename: "{app}\DZ KnooB.exe"; WorkingDir: "{ap
 Filename: "{app}\DZ KnooB.exe"; Description: "Abrir DZ KnooB"; Flags: nowait postinstall skipifsilent
 
 ; User data lives outside {app}. Never recursively remove the data directory.
+#include "Shortcut-Migration.iss"
